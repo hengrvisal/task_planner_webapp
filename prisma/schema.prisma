@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TaskStatus {
+  TODO
+  PLANNED
+  IN_PROGRESS
+  DONE
+  CANCELED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  image         String?
+  timeZone      String   @default("Australia/Melbourne")
+  tasks         Task[]
+  sessions      TaskSession[]
+  events        CalendarEvent[]
+  passwordHash  String? // for credentials auth (optional if using OAuth)
+  createdAt     DateTime @default(now())
+}
+
+model Task {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  notes           String?
+  status          TaskStatus     @default(TODO)
+  priority        TaskPriority   @default(MEDIUM)
+  estimateMin     Int            @default(25)
+  dueAt           DateTime?
+  labels          String[]       @default([])
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  totalPlannedMin Int            @default(0)
+  totalDoneMin    Int            @default(0)
+
+  sessions TaskSession[]
+}
+
+model TaskSession {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  start     DateTime // store UTC
+  end       DateTime // store UTC
+  done      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  @@index([userId, start])
+  @@index([taskId, start])
+}
+
+model CalendarEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  start     DateTime
+  end       DateTime
+  allDay    Boolean  @default(false)
+  source    String?  // e.g., "local" or "google"
+  createdAt DateTime @default(now())
+  @@index([userId, start])
+}

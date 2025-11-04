@@ -24,6 +24,19 @@ async function main() {
         ],
     })
 
+    await prisma.calendarEvent.createMany({
+        data: [
+            {
+                userId: user.id,
+                title: "Standup",
+                start: new Date(),
+                end: new Date(Date.now() + 60 * 60 * 1000),
+                allDay: false,
+                source: "local",
+            },
+        ],
+    })
+
     console.log("Seeded user:", email)
 }
 
